@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sprawdzian – Geometria Analityczna (Symulacja)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Niestandardowe paski przewijania i drobne animacje */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .radio-card:has(input:checked) {
+            border-color: #1e40af;
+            background-color: #eff6ff;
+            box-shadow: 0 0 0 1px #1e40af;
+        }
+        /* Motyw kartki w kratkę z zeszytu matematycznego */
+        .math-grid {
+            background-color: #ffffff;
+            background-image:
+                linear-gradient(to right, #e2e8f0 1px, transparent 1px),
+                linear-gradient(to bottom, #e2e8f0 1px, transparent 1px);
+            background-size: 20px 20px;
+            line-height: 20px;
+        }
+        .math-grid:focus {
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(to right, #dbeafe 1px, transparent 1px),
+                linear-gradient(to bottom, #dbeafe 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased selection:bg-blue-200 selection:text-blue-900">
+
+    <!-- Górny pasek nawigacji z licznikiem czasu i przełącznikami -->
+    <header class="sticky top-0 z-40 bg-slate-900 text-white shadow-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner">
+                    📐
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">Sprawdzian – Geometria Analityczna</h1>
+                    <p class="text-xs text-slate-400">Arkusz treningowy • 6 zadań (4 zamknięte + 2 otwarte)</p>
+                </div>
+            </div>
+
+            <!-- Licznik czasu i przyciski narzędzi -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Zegar -->
+                <div class="flex items-center gap-2 bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+                    <span class="text-xs text-slate-400 hidden sm:inline">Czas:</span>
+                    <span id="timer-display" class="font-mono font-bold text-base sm:text-lg text-emerald-400">45:00</span>
+                    <button id="timer-toggle" onclick="toggleTimer()" title="Pauza / Wznów" class="ml-1 px-2 py-0.5 text-xs bg-slate-700 hover:bg-slate-600 rounded transition">
+                        Pauza
+                    </button>
+                    <button onclick="resetTimer()" title="Resetuj czas" class="px-2 py-0.5 text-xs bg-slate-700 hover:bg-slate-600 rounded transition">
+                        ↺
+                    </button>
+                </div>
+
+                <!-- Przycisk ściągawki -->
+                <button onclick="toggleCheatsheet()" id="cheatsheet-btn" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition flex items-center gap-1.5">
+                    <span>💡</span>
+                    <span class="hidden md:inline">Wzory (Ściągawka)</span>
+                    <span class="md:hidden">Wzory</span>
+                </button>
+
+                <!-- Przycisk kalkulatora na urządzenia mobilne -->
+                <button onclick="toggleMobileCalc()" class="lg:hidden px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition flex items-center gap-1.5">
+                    <span>🧮</span>
+                    <span>Kalkulator</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Rozwijana ściągawka ze wzorami (domyślnie ukryta) -->
+        <div id="cheatsheet-panel" class="hidden bg-slate-800 border-t border-slate-700 text-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+                <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700">
+                    <div class="font-semibold text-blue-400 mb-1">1. Środek odcinka AB</div>
+                    <div class="font-mono text-slate-300">xₛ = (xₐ + xᵦ) / 2</div>
+                    <div class="font-mono text-slate-300">yₛ = (yₐ + yᵦ) / 2</div>
+                </div>
+                <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700">
+                    <div class="font-semibold text-emerald-400 mb-1">2. Długość odcinka |AB|</div>
+                    <div class="font-mono text-slate-300">|AB| = √((xᵦ - xₐ)² + (yᵦ - yₐ)²)</div>
+                    <div class="text-slate-400 text-xs mt-1">Pitagoras: a² + b² = c²</div>
+                </div>
+                <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700">
+                    <div class="font-semibold text-purple-400 mb-1">3. Równanie okręgu</div>
+                    <div class="font-mono text-slate-300">(x - a)² + (y - b)² = r²</div>
+                    <div class="text-slate-400 text-xs mt-1">Środek S(a, b), promień r</div>
+                </div>
+                <div class="bg-slate-900/70 p-3 rounded-lg border border-slate-700">
+                    <div class="font-semibold text-amber-400 mb-1">4. Symetrie punktu P(x, y)</div>
+                    <div class="font-mono text-slate-300">Oś OX: (x, -y)</div>
+                    <div class="font-mono text-slate-300">Oś OY: (-x, y)</div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Główny kontener układu: Lewa kolumna (Zadania), Prawa kolumna (Kalkulator) -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- LEWA KOLUMNA: ARKUSZ ZADAŃ (8 kolumn na desktopie) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- Nagłówek arkusza + Globalny pasek symboli -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+                        <div>
+                            <span class="inline-block px-2.5 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 rounded-md mb-1">GRUPA TRENINGOWA</span>
+                            <h2 class="text-xl font-bold text-slate-900">Arkusz zadań – Geometria analityczna</h2>
+                        </div>
+                        <div class="text-sm text-slate-500">
+                            Wpisuj obliczenia w kratkowanych polach, a na dole kliknij <strong class="text-slate-700">„Zakończ i wygeneruj podsumowanie”</strong>.
+                        </div>
+                    </div>
+                    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+                        <div class="flex flex-wrap items-center gap-3">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span> Zadania 1–4: wybór ABCD + brudnopis</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> Zadania 5–6: obliczenia krok po kroku</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Przyklejony pasek szybkich symboli matematycznych -->
+                <div class="sticky top-[60px] sm:top-[64px] z-30 bg-slate-800/95 backdrop-blur text-white px-3.5 py-2.5 rounded-xl shadow-md border border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs text-slate-300 font-medium flex items-center gap-1.5">
+                        <span>⌨️</span>
+                        <span>Wstaw symbol do aktywnego pola:</span>
+                    </span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol('²')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">²</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol('√')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">√</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol('(')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">(</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol(')')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">)</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol('½')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">½</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol('·')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">·</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol(' = ')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">=</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol(' ⇒ ')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">⇒</button>
+                        <button type="button" onmousedown="event.preventDefault(); insertSymbol('|')" class="px-2.5 py-1 text-xs sm:text-sm font-mono font-bold bg-slate-700 hover:bg-blue-600 text-white rounded border border-slate-600 transition">|</button>
+                    </div>
+                </div>
+
+                <!-- ZADANIE 1 -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 transition hover:border-slate-300">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
+                            <h3 class="font-semibold text-slate-900 text-base sm:text-lg">
+                                Środek odcinka <span class="font-mono">AB</span> o końcach <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">A(2, -3)</span> i <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">B(-4, 7)</span> ma współrzędne:
+                            </h3>
+                        </div>
+                        <span class="text-xs font-medium text-slate-400 shrink-0">[0–1 pkt]</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-0 sm:pl-11">
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q1" value="A. (-2; 4)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">A.</strong> (-2; 4)</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q1" value="B. (-1; 2)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">B.</strong> (-1; 2)</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q1" value="C. (3; -5)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">C.</strong> (3; -5)</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q1" value="D. (-1; -2)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">D.</strong> (-1; -2)</span>
+                        </label>
+                    </div>
+
+                    <!-- Brudnopis do Zadania 1 -->
+                    <div class="mt-4 pl-0 sm:pl-11">
+                        <label for="q1-notes" class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <span>📝 Brudnopis / Twoje obliczenia:</span>
+                        </label>
+                        <textarea id="q1-notes" rows="2" onfocus="setActiveField(this)" placeholder="xₛ = (2 + (-4)) / 2 = ...   |   yₛ = (-3 + 7) / 2 = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                    </div>
+                </section>
+
+                <!-- ZADANIE 2 -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 transition hover:border-slate-300">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
+                            <h3 class="font-semibold text-slate-900 text-base sm:text-lg">
+                                Wskaż równanie okręgu o środku w punkcie <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">S(-2, 5)</span> i promieniu <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">r = √11</span>:
+                            </h3>
+                        </div>
+                        <span class="text-xs font-medium text-slate-400 shrink-0">[0–1 pkt]</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-0 sm:pl-11">
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q2" value="A. (x - 2)² + (y + 5)² = 11" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">A.</strong> (x - 2)² + (y + 5)² = 11</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q2" value="B. (x + 2)² + (y - 5)² = √11" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">B.</strong> (x + 2)² + (y - 5)² = √11</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q2" value="C. (x + 2)² + (y - 5)² = 11" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">C.</strong> (x + 2)² + (y - 5)² = 11</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q2" value="D. (x - 2)² + (y - 5)² = 121" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">D.</strong> (x - 2)² + (y - 5)² = 121</span>
+                        </label>
+                    </div>
+
+                    <!-- Brudnopis do Zadania 2 -->
+                    <div class="mt-4 pl-0 sm:pl-11">
+                        <label for="q2-notes" class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <span>📝 Brudnopis / Twoje obliczenia:</span>
+                        </label>
+                        <textarea id="q2-notes" rows="2" onfocus="setActiveField(this)" placeholder="a = -2, b = 5, r² = (√11)² = ... ⇒ (x - a)² + (y - b)² = r²" class="math-grid w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                    </div>
+                </section>
+
+                <!-- ZADANIE 3 -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 transition hover:border-slate-300">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
+                            <h3 class="font-semibold text-slate-900 text-base sm:text-lg">
+                                Obrazem okręgu <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">(x - 4)² + (y + 1)² = 25</span> w symetrii względem osi <span class="font-mono">OX</span> jest okrąg:
+                            </h3>
+                        </div>
+                        <span class="text-xs font-medium text-slate-400 shrink-0">[0–1 pkt]</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-0 sm:pl-11">
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q3" value="A. (x + 4)² + (y + 1)² = 25" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">A.</strong> (x + 4)² + (y + 1)² = 25</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q3" value="B. (x - 4)² + (y - 1)² = 25" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">B.</strong> (x - 4)² + (y - 1)² = 25</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q3" value="C. (x + 4)² + (y - 1)² = 25" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">C.</strong> (x + 4)² + (y - 1)² = 25</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q3" value="D. (x - 4)² + (y + 1)² = 5" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">D.</strong> (x - 4)² + (y + 1)² = 5</span>
+                        </label>
+                    </div>
+
+                    <!-- Brudnopis do Zadania 3 -->
+                    <div class="mt-4 pl-0 sm:pl-11">
+                        <label for="q3-notes" class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <span>📝 Brudnopis / Twoje obliczenia:</span>
+                        </label>
+                        <textarea id="q3-notes" rows="2" onfocus="setActiveField(this)" placeholder="Środek S(..., ...) → po symetrii względem osi OX: S'(..., ...) ⇒ ..." class="math-grid w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                    </div>
+                </section>
+
+                <!-- ZADANIE 4 -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 transition hover:border-slate-300">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-sm flex items-center justify-center shrink-0">4</span>
+                            <h3 class="font-semibold text-slate-900 text-base sm:text-lg">
+                                Wskaż punkt symetryczny do punktu <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">P(-5, -2)</span> względem osi <span class="font-mono">OY</span>:
+                            </h3>
+                        </div>
+                        <span class="text-xs font-medium text-slate-400 shrink-0">[0–1 pkt]</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-0 sm:pl-11">
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q4" value="A. (5, -2)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">A.</strong> (5, -2)</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q4" value="B. (-5, 2)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">B.</strong> (-5, 2)</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q4" value="C. (5, 2)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">C.</strong> (5, 2)</span>
+                        </label>
+                        <label class="radio-card cursor-pointer flex items-center gap-3 p-3.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition">
+                            <input type="radio" name="q4" value="D. (-2, -5)" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="font-mono text-sm sm:text-base"><strong class="text-slate-500 mr-1.5">D.</strong> (-2, -5)</span>
+                        </label>
+                    </div>
+
+                    <!-- Brudnopis do Zadania 4 -->
+                    <div class="mt-4 pl-0 sm:pl-11">
+                        <label for="q4-notes" class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+                            <span>📝 Brudnopis / Twoje obliczenia:</span>
+                        </label>
+                        <textarea id="q4-notes" rows="2" onfocus="setActiveField(this)" placeholder="Symetria względem osi OY zmienia znak współrzędnej ...: P(-5, -2) → P'(..., ...)" class="math-grid w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                    </div>
+                </section>
+
+                <!-- ZADANIE 5 (OTWARTE - ROZBITE NA KROKI) -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 transition hover:border-slate-300">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-indigo-700 text-white font-bold text-sm flex items-center justify-center shrink-0">5</span>
+                            <h3 class="font-semibold text-slate-900 text-base sm:text-lg">
+                                Wyznacz równanie okręgu o średnicy <span class="font-mono">AB</span>, jeśli <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">A(-3, 4)</span> i <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">B(5, -2)</span>.
+                            </h3>
+                        </div>
+                        <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded shrink-0">[0–3 pkt]</span>
+                    </div>
+
+                    <div class="pl-0 sm:pl-11 space-y-4">
+                        <!-- Krok 1: Środek S -->
+                        <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80">
+                            <label for="q5-step1" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                                Krok 1: Wyznacz współrzędne środka okręgu <span class="font-mono text-indigo-700">S(xₛ, yₛ)</span> (środek odcinka <span class="font-mono">AB</span>)
+                            </label>
+                            <textarea id="q5-step1" rows="2" onfocus="setActiveField(this)" placeholder="xₛ = (-3 + 5) / 2 = ...&#10;yₛ = (4 + (-2)) / 2 = ...   ⇒   S(..., ...)" class="math-grid w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                        </div>
+
+                        <!-- Krok 2: Promień r lub r² -->
+                        <div class="bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80">
+                            <label for="q5-step2" class="block text-sm font-semibold text-slate-800 mb-1.5">
+                                Krok 2: Oblicz promień <span class="font-mono text-indigo-700">r</span> lub od razu <span class="font-mono text-indigo-700">r²</span> (odległość <span class="font-mono">|SB|</span> lub <span class="font-mono">|SA|</span>)
+                            </label>
+                            <textarea id="q5-step2" rows="2" onfocus="setActiveField(this)" placeholder="r² = (xᵦ - xₛ)² + (yᵦ - yₛ)² = ...&#10;r = √(...) = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                        </div>
+
+                        <!-- Krok 3: Równanie okręgu -->
+                        <div class="bg-indigo-50/50 p-3.5 rounded-xl border border-indigo-200">
+                            <label for="q5-final" class="block text-sm font-semibold text-indigo-950 mb-1.5">
+                                Krok 3: Zapisz ostateczne równanie okręgu <span class="font-mono">(x - a)² + (y - b)² = r²</span>
+                            </label>
+                            <input type="text" id="q5-final" onfocus="setActiveField(this)" placeholder="Np. (x - ...)² + (y - ...)² = ..." class="math-grid w-full rounded-lg border border-indigo-300 px-3.5 py-2.5 font-mono text-sm font-semibold text-slate-900 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ZADANIE 6 (OTWARTE - DEDYKOWANE POLA NA BOKI I WNIOSKI) -->
+                <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 sm:p-6 transition hover:border-slate-300">
+                    <div class="flex items-start justify-between gap-3 mb-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-lg bg-indigo-700 text-white font-bold text-sm flex items-center justify-center shrink-0">6</span>
+                            <div>
+                                <h3 class="font-semibold text-slate-900 text-base sm:text-lg leading-snug">
+                                    Dane są punkty: <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">A(-1, -2)</span>, <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">B(5, 0)</span>, <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">C(3, 4)</span>, <span class="font-mono bg-slate-100 px-1.5 py-0.5 rounded">D(-3, 4)</span>. Wykaż, że trójkąt:
+                                </h3>
+                                <div class="mt-2 flex flex-wrap gap-4 text-sm font-medium text-slate-800">
+                                    <span>a) <span class="font-mono">ABC</span> jest równoramienny,</span>
+                                    <span>b) <span class="font-mono">ADC</span> jest prostokątny.</span>
+                                </div>
+                            </div>
+                        </div>
+                        <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded shrink-0">[0–4 pkt]</span>
+                    </div>
+
+                    <div class="pl-0 sm:pl-11 space-y-5">
+                        <!-- PODPUNKT A -->
+                        <div class="bg-slate-50/80 p-4 rounded-xl border border-slate-200 space-y-3">
+                            <div class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">
+                                Podpunkt a) – Wykaż, że trójkąt <span class="font-mono text-indigo-700">ABC</span> jest równoramienny
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-2.5">
+                                <div>
+                                    <label for="q6a-ab" class="block text-xs font-semibold text-slate-700 mb-1">Długość boku <span class="font-mono">|AB|</span>:</label>
+                                    <input type="text" id="q6a-ab" onfocus="setActiveField(this)" placeholder="|AB| = √((5 - (-1))² + (0 - (-2))²) = √(...) = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                                </div>
+                                <div>
+                                    <label for="q6a-bc" class="block text-xs font-semibold text-slate-700 mb-1">Długość boku <span class="font-mono">|BC|</span>:</label>
+                                    <input type="text" id="q6a-bc" onfocus="setActiveField(this)" placeholder="|BC| = √((3 - 5)² + (4 - 0)²) = √(...) = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                                </div>
+                                <div>
+                                    <label for="q6a-ac" class="block text-xs font-semibold text-slate-700 mb-1">Długość boku <span class="font-mono">|AC|</span> (przyda się też w podpunkcie b!):</label>
+                                    <input type="text" id="q6a-ac" onfocus="setActiveField(this)" placeholder="|AC| = √((3 - (-1))² + (4 - (-2))²) = √(...) = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                                </div>
+                                <div>
+                                    <label for="q6a-conclusion" class="block text-xs font-semibold text-indigo-900 mb-1">Wniosek do podpunktu a):</label>
+                                    <input type="text" id="q6a-conclusion" onfocus="setActiveField(this)" placeholder="Np. Ponieważ |AB| = |BC| = ..., trójkąt ABC jest równoramienny." class="w-full bg-white rounded-lg border border-indigo-200 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- PODPUNKT B -->
+                        <div class="bg-slate-50/80 p-4 rounded-xl border border-slate-200 space-y-3">
+                            <div class="font-bold text-sm text-slate-900 border-b border-slate-200 pb-2">
+                                Podpunkt b) – Wykaż, że trójkąt <span class="font-mono text-indigo-700">ADC</span> jest prostokątny
+                            </div>
+
+                            <div class="grid grid-cols-1 gap-2.5">
+                                <div>
+                                    <label for="q6b-ad" class="block text-xs font-semibold text-slate-700 mb-1">Długość boku <span class="font-mono">|AD|</span>:</label>
+                                    <input type="text" id="q6b-ad" onfocus="setActiveField(this)" placeholder="|AD| = √((-3 - (-1))² + (4 - (-2))²) = √(...) = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                                </div>
+                                <div>
+                                    <label for="q6b-cd" class="block text-xs font-semibold text-slate-700 mb-1">Długość boku <span class="font-mono">|CD|</span>:</label>
+                                    <input type="text" id="q6b-cd" onfocus="setActiveField(this)" placeholder="|CD| = √((-3 - 3)² + (4 - 4)²) = √(...) = ..." class="math-grid w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition">
+                                </div>
+                                <div>
+                                    <label for="q6b-pythagoras" class="block text-xs font-semibold text-slate-700 mb-1">Sprawdzenie twierdzenia Pitagorasa (<span class="font-mono">a² + b² = c²</span>) i wniosek:</label>
+                                    <textarea id="q6b-pythagoras" rows="2" onfocus="setActiveField(this)" placeholder="|AD|² + |CD|² = ... + ... = ...&#10;|AC|² = ...  ⇒  Z tw. odwrotnego do tw. Pitagorasa trójkąt ADC jest prostokątny." class="math-grid w-full rounded-lg border border-slate-300 px-3 py-2 font-mono text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SEKCJA ZAKOŃCZENIA I GENEROWANIA RAPORTU -->
+                <section class="bg-slate-900 text-white rounded-xl shadow-lg p-6 sm:p-8 border border-slate-800">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-bold">Zakończ sprawdzian i wygeneruj raport do wysłania</h2>
+                            <p class="text-sm text-slate-400 mt-1">
+                                Kliknij przycisk obok, aby zebrać wszystkie odpowiedzi do jednego tekstu, który wkleisz na czat do sprawdzenia.
+                            </p>
+                        </div>
+                        <button type="button" onclick="generateReport()" class="px-5 py-3 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white font-semibold rounded-xl shadow-md transition shrink-0 flex items-center justify-center gap-2">
+                            <span>✅</span>
+                            <span>Zakończ i wygeneruj podsumowanie</span>
+                        </button>
+                    </div>
+
+                    <!-- Kontener z wygenerowanym raportem (pojawia się po kliknięciu) -->
+                    <div id="report-container" class="hidden mt-6 pt-6 border-t border-slate-800 space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Gotowy raport z Twojego sprawdzianu:</span>
+                            <span id="copy-feedback" class="hidden text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full">
+                                ✓ Skopiowano! Teraz wklej mi to na czacie
+                            </span>
+                        </div>
+
+                        <textarea id="report-output" readonly rows="12" class="w-full bg-slate-950 text-slate-200 font-mono text-xs sm:text-sm p-4 rounded-xl border border-slate-700 focus:outline-none"></textarea>
+
+                        <button type="button" onclick="copyReport()" class="w-full py-3.5 px-6 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-bold text-base rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                            <span>📋</span>
+                            <span>Skopiuj wszystko do schowka</span>
+                        </button>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- PRAWA KOLUMNA: PRZYKLEJONY KALKULATOR NAUKOWY (4 kolumny na desktopie, modal/szuflada na mobile) -->
+            <aside id="calc-wrapper" class="hidden lg:block lg:col-span-4 lg:sticky lg:top-20 z-30">
+                <div class="bg-slate-900 text-white rounded-2xl shadow-xl border border-slate-800 p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">🧮</span>
+                            <h2 class="font-bold text-sm uppercase tracking-wider text-slate-300">Kalkulator naukowy</h2>
+                        </div>
+                        <button onclick="toggleMobileCalc()" class="lg:hidden text-slate-400 hover:text-white text-sm px-2 py-1 rounded bg-slate-800">
+                            ✕ Zamknij
+                        </button>
+                    </div>
+
+                    <!-- Ekran kalkulatora -->
+                    <div class="bg-slate-950 rounded-xl p-3.5 mb-4 border border-slate-800 text-right">
+                        <div id="calc-history" class="font-mono text-xs text-slate-500 h-5 overflow-hidden truncate"></div>
+                        <input type="text" id="calc-display" readonly value="0" class="w-full bg-transparent text-right font-mono text-2xl sm:text-3xl font-bold text-emerald-400 focus:outline-none mt-1">
+                    </div>
+
+                    <!-- Klawiatura kalkulatora -->
+                    <div class="grid grid-cols-4 gap-2 font-mono text-sm sm:text-base">
+                        <!-- Rząd 1: Funkcje naukowe i czyszczenie -->
+                        <button onclick="calcClear()" class="py-3 rounded-xl bg-rose-600/90 hover:bg-rose-500 font-bold text-white transition">AC</button>
+                        <button onclick="calcBackspace()" class="py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 transition">⌫</button>
+                        <button onclick="calcAppend('(')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 transition">(</button>
+                        <button onclick="calcAppend(')')" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 transition">)</button>
+
+                        <!-- Rząd 2: Potęga, pierwiastek, znak, dzielenie -->
+                        <button onclick="calcSquare()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">x²</button>
+                        <button onclick="calcSqrt()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold transition">√x</button>
+                        <button onclick="calcToggleSign()" class="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 transition">+/−</button>
+                        <button onclick="calcAppend('/')" class="py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold transition">÷</button>
+
+                        <!-- Rząd 3: 7 8 9 * -->
+                        <button onclick="calcAppend('7')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">7</button>
+                        <button onclick="calcAppend('8')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">8</button>
+                        <button onclick="calcAppend('9')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">9</button>
+                        <button onclick="calcAppend('*')" class="py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold transition">×</button>
+
+                        <!-- Rząd 4: 4 5 6 - -->
+                        <button onclick="calcAppend('4')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">4</button>
+                        <button onclick="calcAppend('5')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">5</button>
+                        <button onclick="calcAppend('6')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">6</button>
+                        <button onclick="calcAppend('-')" class="py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold transition">−</button>
+
+                        <!-- Rząd 5: 1 2 3 + -->
+                        <button onclick="calcAppend('1')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">1</button>
+                        <button onclick="calcAppend('2')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">2</button>
+                        <button onclick="calcAppend('3')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">3</button>
+                        <button onclick="calcAppend('+')" class="py-3 rounded-xl bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold transition">+</button>
+
+                        <!-- Rząd 6: 0 . = -->
+                        <button onclick="calcAppend('0')" class="col-span-2 py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">0</button>
+                        <button onclick="calcAppend('.')" class="py-3 rounded-xl bg-slate-800/70 hover:bg-slate-700 font-semibold transition">.</button>
+                        <button onclick="calcEvaluate()" class="py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition">=</button>
+                    </div>
+
+                    <p class="mt-3 text-[11px] text-slate-400 leading-relaxed">
+                        Wskazówka: aby policzyć np. <span class="font-mono text-slate-300">(5 - (-3))²</span>, wpisz <span class="font-mono text-slate-300">5 + 3 =</span> i kliknij <span class="font-mono text-amber-300">x²</span>.
+                    </p>
+                </div>
+            </aside>
+
+        </div>
+    </main>
+
+    <script>
+        /* ==========================================
+           1. LICZNIK CZASU SPRAWDZIANU (45 MINUT)
+           ========================================== */
+        let totalSeconds = 45 * 60;
+        let timerRunning = true;
+        let timerInterval = null;
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(totalSeconds / 60);
+            const secs = totalSeconds % 60;
+            const display = document.getElementById('timer-display');
+            display.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+            if (totalSeconds <= 300) {
+                display.classList.remove('text-emerald-400');
+                display.classList.add('text-rose-400');
+            } else {
+                display.classList.remove('text-rose-400');
+                display.classList.add('text-emerald-400');
+            }
+        }
+
+        function startTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (timerRunning && totalSeconds > 0) {
+                    totalSeconds--;
+                    updateTimerDisplay();
+                }
+            }, 1000);
+        }
+
+        function toggleTimer() {
+            timerRunning = !timerRunning;
+            const btn = document.getElementById('timer-toggle');
+            btn.textContent = timerRunning ? 'Pauza' : 'Wznów';
+        }
+
+        function resetTimer() {
+            totalSeconds = 45 * 60;
+            timerRunning = true;
+            document.getElementById('timer-toggle').textContent = 'Pauza';
+            updateTimerDisplay();
+        }
+
+        /* ==========================================
+           2. ŚCIĄGAWKA I WIDOK MOBILNY KALKULATORA
+           ========================================== */
+        function toggleCheatsheet() {
+            const panel = document.getElementById('cheatsheet-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        function toggleMobileCalc() {
+            const calc = document.getElementById('calc-wrapper');
+            calc.classList.toggle('hidden');
+            if (!calc.classList.contains('hidden')) {
+                calc.classList.add('fixed', 'inset-x-4', 'bottom-4', 'z-50', 'lg:static');
+            } else {
+                calc.classList.remove('fixed', 'inset-x-4', 'bottom-4', 'z-50');
+            }
+        }
+
+        /* ==========================================
+           3. WSTAWIANIE SYMBOLI MATEMATYCZNYCH
+           ========================================== */
+        let activeInputField = document.getElementById('q1-notes');
+
+        function setActiveField(el) {
+            activeInputField = el;
+        }
+
+        function insertSymbol(symbol) {
+            if (!activeInputField) return;
+            const start = activeInputField.selectionStart || activeInputField.value.length;
+            const end = activeInputField.selectionEnd || activeInputField.value.length;
+            const text = activeInputField.value;
+
+            activeInputField.value = text.substring(0, start) + symbol + text.substring(end);
+            activeInputField.focus();
+            activeInputField.selectionStart = activeInputField.selectionEnd = start + symbol.length;
+        }
+
+        /* ==========================================
+           4. KALKULATOR NAUKOWY
+           ========================================== */
+        let calcExpression = '';
+        const calcDisplay = document.getElementById('calc-display');
+        const calcHistory = document.getElementById('calc-history');
+
+        function calcAppend(val) {
+            if (calcExpression === 'Błąd') calcExpression = '';
+            calcExpression += val;
+            calcDisplay.value = calcExpression || '0';
+        }
+
+        function calcClear() {
+            calcExpression = '';
+            calcDisplay.value = '0';
+            calcHistory.textContent = '';
+        }
+
+        function calcBackspace() {
+            if (calcExpression === 'Błąd') {
+                calcClear();
+                return;
+            }
+            calcExpression = calcExpression.slice(0, -1);
+            calcDisplay.value = calcExpression || '0';
+        }
+
+        function safeEval(expr) {
+            // Dozwolone tylko cyfry, operatory matematyczne, kropka i nawiasy
+            if (!/^[0-9+\-*/().\s]+$/.test(expr)) {
+                throw new Error('Nieprawidłowe znaki');
+            }
+            const result = Function('"use strict";return (' + expr + ')')();
+            if (!isFinite(result) || isNaN(result)) {
+                throw new Error('Błąd obliczeń');
+            }
+            return Math.round(result * 100000000) / 100000000;
+        }
+
+        function calcEvaluate() {
+            if (!calcExpression) return;
+            try {
+                const res = safeEval(calcExpression);
+                calcHistory.textContent = calcExpression + ' =';
+                calcExpression = String(res);
+                calcDisplay.value = calcExpression;
+            } catch (e) {
+                calcDisplay.value = 'Błąd';
+                calcExpression = 'Błąd';
+            }
+        }
+
+        function calcSquare() {
+            if (!calcExpression || calcExpression === 'Błąd') return;
+            try {
+                const val = safeEval(calcExpression);
+                const squared = Math.round((val * val) * 100000000) / 100000000;
+                calcHistory.textContent = `(${val})² =`;
+                calcExpression = String(squared);
+                calcDisplay.value = calcExpression;
+            } catch (e) {
+                calcDisplay.value = 'Błąd';
+                calcExpression = 'Błąd';
+            }
+        }
+
+        function calcSqrt() {
+            if (!calcExpression || calcExpression === 'Błąd') return;
+            try {
+                const val = safeEval(calcExpression);
+                if (val < 0) {
+                    calcDisplay.value = 'Błąd (<0)';
+                    calcExpression = 'Błąd';
+                    return;
+                }
+                const root = Math.round(Math.sqrt(val) * 100000000) / 100000000;
+                calcHistory.textContent = `√(${val}) =`;
+                calcExpression = String(root);
+                calcDisplay.value = calcExpression;
+            } catch (e) {
+                calcDisplay.value = 'Błąd';
+                calcExpression = 'Błąd';
+            }
+        }
+
+        function calcToggleSign() {
+            if (!calcExpression || calcExpression === 'Błąd') return;
+            try {
+                const val = safeEval(calcExpression);
+                calcExpression = String(-val);
+                calcDisplay.value = calcExpression;
+            } catch (e) {
+                calcDisplay.value = 'Błąd';
+                calcExpression = 'Błąd';
+            }
+        }
+
+        /* ==========================================
+           5. GENEROWANIE RAPORTU I KOPIOWANIE DO SCHOWKA
+           ========================================== */
+        function getSelectedRadio(name) {
+            const selected = document.querySelector(`input[name="${name}"]:checked`);
+            return selected ? selected.value : '(brak zaznaczonej odpowiedzi)';
+        }
+
+        function getFieldVal(id, fallback = '(brak wpisu)') {
+            const el = document.getElementById(id);
+            return el && el.value.trim() ? el.value.trim() : fallback;
+        }
+
+        function generateReport() {
+            const q1 = getSelectedRadio('q1');
+            const q1Notes = getFieldVal('q1-notes', '(brak obliczeń w brudnopisie)');
+
+            const q2 = getSelectedRadio('q2');
+            const q2Notes = getFieldVal('q2-notes', '(brak obliczeń w brudnopisie)');
+
+            const q3 = getSelectedRadio('q3');
+            const q3Notes = getFieldVal('q3-notes', '(brak obliczeń w brudnopisie)');
+
+            const q4 = getSelectedRadio('q4');
+            const q4Notes = getFieldVal('q4-notes', '(brak obliczeń w brudnopisie)');
+
+            const q5Step1 = getFieldVal('q5-step1');
+            const q5Step2 = getFieldVal('q5-step2');
+            const q5Final = getFieldVal('q5-final');
+
+            const q6aAb = getFieldVal('q6a-ab');
+            const q6aBc = getFieldVal('q6a-bc');
+            const q6aAc = getFieldVal('q6a-ac');
+            const q6aConc = getFieldVal('q6a-conclusion');
+
+            const q6bAd = getFieldVal('q6b-ad');
+            const q6bCd = getFieldVal('q6b-cd');
+            const q6bPyth = getFieldVal('q6b-pythagoras');
+
+            const reportText = [
+                '=== MOJE ROZWIĄZANIA – SPRAWDZIAN Z GEOMETRII ANALITYCZNEJ ===',
+                '',
+                `1. Środek odcinka AB [A(2, -3), B(-4, 7)]: ${q1}`,
+                `   Brudnopis: ${q1Notes}`,
+                '',
+                `2. Równanie okręgu [S(-2, 5), r = √11]: ${q2}`,
+                `   Brudnopis: ${q2Notes}`,
+                '',
+                `3. Obraz okręgu (x - 4)² + (y + 1)² = 25 w symetrii OX: ${q3}`,
+                `   Brudnopis: ${q3Notes}`,
+                '',
+                `4. Punkt symetryczny do P(-5, -2) względem osi OY: ${q4}`,
+                `   Brudnopis: ${q4Notes}`,
+                '',
+                '--- Zadanie 5: Okrąg o średnicy AB [A(-3, 4), B(5, -2)] ---',
+                `   Krok 1 (Środek S): ${q5Step1}`,
+                `   Krok 2 (Promień r / r²): ${q5Step2}`,
+                `   Krok 3 (Ostateczne równanie): ${q5Final}`,
+                '',
+                '--- Zadanie 6: Punkty A(-1, -2), B(5, 0), C(3, 4), D(-3, 4) ---',
+                '   Podpunkt a) Trójkąt ABC (równoramienny):',
+                `   • |AB| = ${q6aAb}`,
+                `   • |BC| = ${q6aBc}`,
+                `   • |AC| = ${q6aAc}`,
+                `   • Wniosek: ${q6aConc}`,
+                '',
+                '   Podpunkt b) Trójkąt ADC (prostokątny):',
+                `   • |AD| = ${q6bAd}`,
+                `   • |CD| = ${q6bCd}`,
+                `   • Pitagoras i wniosek: ${q6bPyth}`,
+                '',
+                'Sprawdź proszę moje odpowiedzi oraz obliczenia i powiedz, ile punktów zdobyłem!'
+            ].join('\n');
+
+            const container = document.getElementById('report-container');
+            const output = document.getElementById('report-output');
+            output.value = reportText;
+            container.classList.remove('hidden');
+            container.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function copyReport() {
+            const output = document.getElementById('report-output');
+            output.select();
+            output.setSelectionRange(0, 99999);
+
+            try {
+                document.execCommand('copy');
+                const feedback = document.getElementById('copy-feedback');
+                feedback.classList.remove('hidden');
+                setTimeout(() => {
+                    feedback.classList.add('hidden');
+                }, 4000);
+            } catch (err) {
+                // Fallback gdyby kopiowanie zablokowała przeglądarka
+                output.focus();
+                output.select();
+            }
+        }
+
+        // Start zegara po załadowaniu strony
+        window.onload = function () {
+            startTimer();
+        };
+    </script>
+</body>
+</html>
